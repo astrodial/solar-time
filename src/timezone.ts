@@ -192,13 +192,22 @@ function partsToPseudoUtcMs(parts: CivilDateTimeParts): number {
 }
 
 /**
- * Returns the exact UTC offset in minutes at a given UTC instant (east of Greenwich is positive).
+ * Returns the exact UTC offset in seconds at a given UTC instant (east of Greenwich is positive).
+ * Preserves sub-minute precision required for 1900-1940 historical LMT timezones (e.g. Shanghai +08:05:43, Paris +00:09:21).
  */
-export function getUtcOffsetMinutesAtInstant(utcMs: number, timeZone: string): number {
+export function getUtcOffsetSecondsAtInstant(utcMs: number, timeZone: string): number {
   const truncatedUtcMs = Math.floor(utcMs / 1000) * 1000;
   const parts = getZonedParts(truncatedUtcMs, timeZone);
   const localAsUtc = partsToPseudoUtcMs(parts);
-  return Math.round((localAsUtc - truncatedUtcMs) / 60_000);
+  return Math.round((localAsUtc - truncatedUtcMs) / 1000);
+}
+
+/**
+ * Returns the exact UTC offset in minutes at a given UTC instant (east of Greenwich is positive).
+ */
+export function getUtcOffsetMinutesAtInstant(utcMs: number, timeZone: string): number {
+  const sec = getUtcOffsetSecondsAtInstant(utcMs, timeZone);
+  return sec % 60 === 0 ? sec / 60 : Number((sec / 60).toFixed(4));
 }
 
 /**
@@ -208,28 +217,33 @@ export function getUtcOffsetMinutesAtInstant(utcMs: number, timeZone: string): n
  */
 function detectHistoricalDst(
   utcMs: number,
-  currentOffsetMinutes: number,
+  currentOffsetSeconds: number,
   timeZone: string,
 ): { dstApplied: boolean; standardOffsetMinutes: number } {
   const MONTH_MS = 30.4375 * 86_400_000;
-  let minBefore = currentOffsetMinutes;
-  let minAfter = currentOffsetMinutes;
+  let minBefore = currentOffsetSeconds;
+  let minAfter = currentOffsetSeconds;
 
   for (let m = 1; m <= 7; m++) {
-    const offBefore = getUtcOffsetMinutesAtInstant(utcMs - m * MONTH_MS, timeZone);
+    const offBefore = getUtcOffsetSecondsAtInstant(utcMs - m * MONTH_MS, timeZone);
     if (offBefore < minBefore) minBefore = offBefore;
-    const offAfter = getUtcOffsetMinutesAtInstant(utcMs + m * MONTH_MS, timeZone);
+    const offAfter = getUtcOffsetSecondsAtInstant(utcMs + m * MONTH_MS, timeZone);
     if (offAfter < minAfter) minAfter = offAfter;
   }
 
-  const dstApplied = currentOffsetMinutes > minBefore && currentOffsetMinutes > minAfter;
-  const standardOffsetMinutes = dstApplied ? Math.max(minBefore, minAfter) : currentOffsetMinutes;
+  const dstApplied = currentOffsetSeconds > minBefore && currentOffsetSeconds > minAfter;
+  const standardOffsetSeconds = dstApplied ? Math.max(minBefore, minAfter) : currentOffsetSeconds;
+  const standardOffsetMinutes =
+    standardOffsetSeconds % 60 === 0
+      ? standardOffsetSeconds / 60
+      : Number((standardOffsetSeconds / 60).toFixed(4));
   return { dstApplied, standardOffsetMinutes };
 }
 
 /**
  * Converts local civil clock time (1900-2100) into absolute UTC using historical IANA DST rules
- * and political timezone overrides. Handles spring-forward gaps and fall-back ambiguities.
+ * and political timezone overrides. Handles sub-minute historical LMT offsets, spring-forward gaps,
+ * and fall-back ambiguities.
  */
 export function resolveCivilTimeToUtc(
   parts: CivilDateTimeParts,
@@ -252,17 +266,17 @@ export function resolveCivilTimeToUtc(
       targetWallMs + 6 * 3600_000,
       targetWallMs + 18 * 3600_000,
     ];
-    const candidateOffsets = new Set<number>();
+    const candidateOffsetsSec = new Set<number>();
     for (const p of probePoints) {
-      const off1 = getUtcOffsetMinutesAtInstant(p, resolvedTz);
-      candidateOffsets.add(off1);
-      const off2 = getUtcOffsetMinutesAtInstant(targetWallMs - off1 * 60_000, resolvedTz);
-      candidateOffsets.add(off2);
+      const off1Sec = getUtcOffsetSecondsAtInstant(p, resolvedTz);
+      candidateOffsetsSec.add(off1Sec);
+      const off2Sec = getUtcOffsetSecondsAtInstant(targetWallMs - off1Sec * 1000, resolvedTz);
+      candidateOffsetsSec.add(off2Sec);
     }
 
     const matches = new Set<number>();
-    for (const off of candidateOffsets) {
-      const candidateUtc = targetWallMs - off * 60_000;
+    for (const offSec of candidateOffsetsSec) {
+      const candidateUtc = targetWallMs - offSec * 1000;
       const roundTripWall = partsToPseudoUtcMs(getZonedParts(candidateUtc, resolvedTz));
       if (roundTripWall === targetWallMs) {
         matches.add(candidateUtc);
@@ -288,15 +302,19 @@ export function resolveCivilTimeToUtc(
       utcMs = shiftedMatches[0]!;
     } else {
       // Fallback for rare >1h transitions
-      const offAfter = getUtcOffsetMinutesAtInstant(wallAsUtc + 6 * 3600_000, resolvedTz);
-      utcMs = wallAsUtc + 3600_000 - offAfter * 60_000;
+      const offAfterSec = getUtcOffsetSecondsAtInstant(wallAsUtc + 6 * 3600_000, resolvedTz);
+      utcMs = wallAsUtc + 3600_000 - offAfterSec * 1000;
     }
   }
 
-  const utcOffsetMinutes = getUtcOffsetMinutesAtInstant(utcMs, resolvedTz);
+  const utcOffsetSeconds = getUtcOffsetSecondsAtInstant(utcMs, resolvedTz);
+  const utcOffsetMinutes =
+    utcOffsetSeconds % 60 === 0
+      ? utcOffsetSeconds / 60
+      : Number((utcOffsetSeconds / 60).toFixed(4));
   const { dstApplied, standardOffsetMinutes } = detectHistoricalDst(
     utcMs,
-    utcOffsetMinutes,
+    utcOffsetSeconds,
     resolvedTz,
   );
 

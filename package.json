@@ -1,52 +1,52 @@
 {
-    "name":  "@astrodial/solar-time",
-    "version":  "1.0.0",
-    "description":  "Zero-dependency global 1900-2100 historical DST, political timezone override, astronomical Equation of Time true solar time, and Chinese late Zi hour converter.",
-    "license":  "MIT",
-    "repository":  {
-                       "type":  "git",
-                       "url":  "git+https://github.com/astrodial/solar-time.git"
-                   },
-    "homepage":  "https://github.com/astrodial/solar-time#readme",
-    "bugs":  {
-                 "url":  "https://github.com/astrodial/solar-time/issues"
-             },
-    "publishConfig":  {
-                          "access":  "public"
-                      },
-    "type":  "module",
-    "main":  "./dist/index.js",
-    "module":  "./dist/index.js",
-    "types":  "./dist/index.d.ts",
-    "exports":  {
-                    ".":  {
-                              "types":  "./dist/index.d.ts",
-                              "import":  "./dist/index.js"
-                          }
-                },
-    "files":  [
-                  "dist",
-                  "README.md",
-                  "LICENSE"
-              ],
-    "keywords":  [
-                     "true-solar-time",
-                     "equation-of-time",
-                     "historical-dst",
-                     "timezone",
-                     "astrology",
-                     "bazi",
-                     "ziwei",
-                     "solar-time",
-                     "cloudflare-workers"
-                 ],
-    "scripts":  {
-                    "build":  "tsc -p tsconfig.json",
-                    "typecheck":  "tsc -p tsconfig.json --noEmit",
-                    "test":  "vitest run"
-                },
-    "devDependencies":  {
-                            "typescript":  "^5.8.3",
-                            "vitest":  "^3.1.1"
-                        }
+  "name": "@astrodial/solar-time",
+  "version": "1.0.1",
+  "description": "Zero-dependency global 1900-2100 historical DST, political timezone override, astronomical Equation of Time true solar time, and Chinese late Zi hour converter.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/astrodial/solar-time.git"
+  },
+  "homepage": "https://github.com/astrodial/solar-time#readme",
+  "bugs": {
+    "url": "https://github.com/astrodial/solar-time/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "true-solar-time",
+    "equation-of-time",
+    "historical-dst",
+    "timezone",
+    "astrology",
+    "bazi",
+    "ziwei",
+    "solar-time",
+    "cloudflare-workers"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
 }

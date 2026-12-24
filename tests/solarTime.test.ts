@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calibrateSolarTime,
   calculateEquationOfTimeMinutes,
+  getZonedParts,
   SolarTimeError,
 } from '../src/index.js';
 
@@ -163,6 +164,64 @@ describe('@astrodial/solar-time (Global Historical DST, Political TZ, EoT & Late
     expect(Number.isFinite(res.utc_ms)).toBe(true);
     expect(Number.isFinite(res.equation_of_time_minutes)).toBe(true);
     expect(res.longitude_offset_minutes).toBeCloseTo(-70.6693 * 4, 1);
+  });
+
+  it('T-09b: 1900-1940 historical sub-minute LMT timezones resolve cleanly without false DST_GAP_ADJUSTED (+1h shift)', () => {
+    const shanghai1900 = calibrateSolarTime({
+      date: '1900-06-15',
+      time: '12:00',
+      latitude: 31.2304,
+      longitude: 121.4737,
+      timezone: 'Asia/Shanghai',
+    });
+    expect(shanghai1900.warnings).not.toContain('DST_GAP_ADJUSTED');
+    expect(shanghai1900.utc_iso).toBe('1900-06-15T03:54:17Z');
+
+    const paris1900 = calibrateSolarTime({
+      date: '1900-06-15',
+      time: '12:00',
+      latitude: 48.8566,
+      longitude: 2.3522,
+      timezone: 'Europe/Paris',
+    });
+    expect(paris1900.warnings).not.toContain('DST_GAP_ADJUSTED');
+    expect(paris1900.utc_iso).toBe('1900-06-15T11:50:39Z');
+
+    // 批量掃描 1900 年多組歷史 LMT 時區：絕不可誤觸 DST_GAP_ADJUSTED，且須精確往返還原 12:00:00
+    const lmtZones = [
+      'Asia/Shanghai',
+      'Asia/Hong_Kong',
+      'Asia/Macau',
+      'Asia/Seoul',
+      'Asia/Singapore',
+      'Asia/Bangkok',
+      'Europe/Paris',
+      'Europe/Madrid',
+      'Europe/Lisbon',
+      'Europe/Dublin',
+      'Europe/Moscow',
+      'America/Mexico_City',
+      'America/Argentina/Buenos_Aires',
+    ];
+    for (const tz of lmtZones) {
+      const res = calibrateSolarTime({
+        date: '1900-06-15',
+        time: '12:00',
+        latitude: 0,
+        longitude: 0,
+        timezone: tz,
+      });
+      expect(res.warnings).not.toContain('DST_GAP_ADJUSTED');
+      const rt = getZonedParts(res.utc_ms, res.iana_tz);
+      expect({ y: rt.year, m: rt.month, d: rt.day, h: rt.hour, min: rt.minute, s: rt.second }).toEqual({
+        y: 1900,
+        m: 6,
+        d: 15,
+        h: 12,
+        min: 0,
+        s: 0,
+      });
+    }
   });
 
   it('Handles DST Spring-Forward Gap and Fall-Back Ambiguity with warnings', () => {
