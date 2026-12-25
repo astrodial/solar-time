@@ -56,8 +56,6 @@ console.log(result);
 
 `@astrodial/solar-time` is the MIT-licensed foundation of **AstroDial** — an AI-ready, token-optimized cross-cultural astrology & electional cosmic calendar engine:
 
-- **Official Website & Interactive Playground**: [astrodial.app](https://astrodial.app?utm_source=github&utm_medium=readme&utm_campaign=v21_launch)
-- **Free API Key (1,000 calls/month, no credit card)**: [astrodial.app/free-key](https://astrodial.app/free-key?utm_source=github&utm_medium=readme&utm_campaign=v21_launch)
 - **AI Agents & MCP (Pay-Per-Event)**: Apify Store Remote MCP (`astrodial-mcp`)
 - **REST API (Monthly Subscription)**: RapidAPI Hub (`AstroDial Astrology API`)
 - **Free n8n / Claude / Dify Templates**: [github.com/astrodial/astrodial-templates](https://github.com/astrodial/astrodial-templates)

@@ -295,15 +295,18 @@ export function resolveCivilTimeToUtc(
     utcMs = matches[0]!;
     warnings.push('DST_AMBIGUOUS_EARLIER_USED');
   } else {
-    // Spring-forward gap: advance wall clock by 1 hour
+    // Spring-forward gap: compute actual offset jump around the local transition instant
+    // (supports 30-min zones like Australia/Lord_Howe as well as standard 60-min transitions)
     warnings.push('DST_GAP_ADJUSTED');
-    const shiftedMatches = findExactMatches(wallAsUtc + 3600_000);
+    const approxUtc = wallAsUtc - getUtcOffsetSecondsAtInstant(wallAsUtc, resolvedTz) * 1000;
+    const offBeforeSec = getUtcOffsetSecondsAtInstant(approxUtc - 6 * 3600_000, resolvedTz);
+    const offAfterSec = getUtcOffsetSecondsAtInstant(approxUtc + 6 * 3600_000, resolvedTz);
+    const gapMs = offAfterSec > offBeforeSec ? (offAfterSec - offBeforeSec) * 1000 : 3600_000;
+    const shiftedMatches = findExactMatches(wallAsUtc + gapMs);
     if (shiftedMatches.length > 0) {
       utcMs = shiftedMatches[0]!;
     } else {
-      // Fallback for rare >1h transitions
-      const offAfterSec = getUtcOffsetSecondsAtInstant(wallAsUtc + 6 * 3600_000, resolvedTz);
-      utcMs = wallAsUtc + 3600_000 - offAfterSec * 1000;
+      utcMs = wallAsUtc + gapMs - offAfterSec * 1000;
     }
   }
 
